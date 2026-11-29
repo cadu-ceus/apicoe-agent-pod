@@ -1,0 +1,33 @@
+# Apigee proxy deployment guide template (for a human Apigee developer; the agent never deploys).
+title: Apigee Proxy Deployment Guide
+instructions: >
+  Write step-by-step instructions a human Apigee developer follows to build and deploy each proxy
+  on the target Apigee platform. Include exact names and values. Do not claim anything was deployed.
+sections:
+  - heading: 1. Overview
+    guidance: Purpose, list of proxies to build, target Apigee platform and environments.
+  - heading: 2. Prerequisites
+    guidance: Access, organization, environments, environment groups/hostnames, tools (apigeecli or Maven plugin), certificates.
+  - heading: 3. Target Servers and Backend Connectivity
+    guidance: Table of target servers per environment (name, host, port, TLS, truststore). Use placeholders where unknown.
+  - heading: 4. Proxy Specifications
+    guidance: >
+      For each proxy a sub-heading with: proxy name, base path, virtual host/environment group, conditional flows
+      table (flow name, verb, path suffix, target endpoint path), and the target endpoint.
+  - heading: 5. Policies
+    guidance: >
+      For each proxy, a table of policies in execution order (policy name, type, flow and step, configuration),
+      covering security (VerifyAPIKey or OAuthV2 VerifyAccessToken), SpikeArrest, Quota, AssignMessage/JavaScript mediation
+      from the API mapping, ExtractVariables, CORS if needed, MessageLogging, and fault rules. Include sample XML for key policies.
+  - heading: 6. Shared Flows
+    guidance: Shared flows to reuse or create and where they attach (flow hooks).
+  - heading: 7. KVMs, Properties and Secrets
+    guidance: Table of KVM entries and property sets per environment (no real secrets).
+  - heading: 8. API Products, Developers and Apps
+    guidance: API products (name, proxies, scopes, quota), and the apps/credentials to create.
+  - heading: 9. Deployment Steps
+    guidance: Numbered steps per environment (dev, test, prod) to import, deploy and verify revisions, with example apigeecli commands.
+  - heading: 10. Verification
+    guidance: Smoke test calls per operation (sample curl), expected responses, and trace checks.
+  - heading: 11. Rollback
+    guidance: How to roll back to the previous revision.

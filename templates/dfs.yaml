@@ -1,0 +1,33 @@
+# Detailed Functional Specifications (DFS) template.
+title: Detailed Functional Specifications
+instructions: >
+  Write a complete DFS an API Architect and developers can build from.
+  Cover every API and operation the requirements need. Be specific about fields, validations and error cases.
+sections:
+  - heading: 1. Document Control
+    guidance: Table with Version, Date, Author (Functional Analyst Agent), Status (Draft), Reviewers.
+  - heading: 2. Introduction
+    guidance: Purpose, scope, in-scope and out-of-scope items, references to source documents.
+  - heading: 3. Business Context
+    guidance: Summary of the business need and objectives from the BRD and demand form.
+  - heading: 4. Actors and Consumers
+    guidance: Table of consumers/actors, their channel and what they need.
+  - heading: 5. Solution Overview
+    guidance: How requests flow from consumer to Apigee to microservice to SOR, in words.
+  - heading: 6. API Catalogue
+    guidance: Table with API name, operation, method, resource path, description, consumer, SOR.
+  - heading: 7. Functional Requirements per API
+    guidance: >
+      For each API operation, a sub-heading (e.g. "7.1 Get Customer") with description, preconditions,
+      request fields table (name, type, mandatory, validation, description), response fields table,
+      business rules, and processing steps.
+  - heading: 8. Error Handling
+    guidance: Table of error scenarios with HTTP status, error code, message and condition.
+  - heading: 9. Security Requirements
+    guidance: Authentication and authorization approach (e.g. OAuth 2.0 client credentials, scopes), data masking, PII handling.
+  - heading: 10. Non-Functional Requirements
+    guidance: Volumes, SLAs, rate limits, availability, logging and audit.
+  - heading: 11. Data Mapping Summary
+    guidance: Short summary; point to the API Mapping file for detail.
+  - heading: 12. Open Questions
+    guidance: Questions still unanswered by the user.

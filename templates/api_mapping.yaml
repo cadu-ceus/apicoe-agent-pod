@@ -1,0 +1,28 @@
+# API Mapping file template: one row per proposed endpoint, Apigee -> microservice -> SOR.
+# Change the columns to match your own mapping sheet. Keys must be lower_snake_case.
+title: API Mapping
+sheet_name: API Mapping
+field_sheet_name: Field Mapping
+columns:
+  - {key: api_name, header: API Name, description: Business name of the API}
+  - {key: operation, header: Operation, description: Operation name, e.g. Get Customer}
+  - {key: apigee_proxy, header: Apigee Proxy, description: Proxy name}
+  - {key: apigee_method, header: Apigee Method, description: HTTP verb exposed on Apigee}
+  - {key: apigee_path, header: Apigee Path, description: Full path on Apigee including base path}
+  - {key: microservice, header: Microservice, description: Microservice name}
+  - {key: microservice_method, header: Microservice Method, description: HTTP verb on the microservice}
+  - {key: microservice_path, header: Microservice Path, description: Endpoint path on the microservice}
+  - {key: sor_system, header: SOR System, description: System of record}
+  - {key: sor_operation, header: SOR Operation, description: SOR operation, endpoint or service name}
+  - {key: sor_protocol, header: SOR Protocol, description: REST, SOAP, MQ, DB, etc.}
+  - {key: security, header: Security, description: Auth at Apigee and towards backend}
+  - {key: notes, header: Notes / Assumptions, description: Notes, including assumption IDs}
+field_columns:
+  - {key: api_name, header: API Name, description: API name}
+  - {key: operation, header: Operation, description: Operation name}
+  - {key: direction, header: Direction, description: Request or Response}
+  - {key: apigee_field, header: Apigee Field, description: Field as exposed to consumers (JSON path)}
+  - {key: microservice_field, header: Microservice Field, description: Field in the microservice contract}
+  - {key: sor_field, header: SOR Field, description: Field in the SOR interface}
+  - {key: transformation, header: Transformation Rule, description: Format, default, or conversion}
+  - {key: mandatory, header: Mandatory, description: Y or N}

@@ -1,0 +1,21 @@
+# Delivery Manager project report template.
+title: APICOE Project Status Report
+instructions: >
+  Summarise the project from every document the pod has produced and every input. Be factual; cite which document each point comes from.
+sections:
+  - heading: 1. Executive Summary
+    guidance: Overall status (On track / At risk / Off track) with a one-paragraph reason.
+  - heading: 2. Scope
+    guidance: APIs in scope and their consumers.
+  - heading: 3. Deliverables Status
+    guidance: Table of deliverables (Demand Form, DFS, Swagger files, API Mapping, Apigee deployment guide) with owner role, status, last updated.
+  - heading: 4. Open Questions
+    guidance: Table of unanswered questions with owner role and impact.
+  - heading: 5. Assumptions
+    guidance: Table of assumptions made by the agents and their impact; flag the high-impact ones for confirmation.
+  - heading: 6. Risks and Issues
+    guidance: Table with risk, likelihood, impact, mitigation, owner.
+  - heading: 7. Dependencies
+    guidance: Bullet list.
+  - heading: 8. Next Steps
+    guidance: Numbered list with owner roles.

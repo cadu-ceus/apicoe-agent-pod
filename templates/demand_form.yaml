@@ -1,0 +1,23 @@
+# APICOE Demand Form template. Replace sections with your own form's fields.
+# Each section becomes a heading in the Word document; "guidance" tells the agent what to fill in.
+title: APICOE Demand Form
+instructions: >
+  Fill every field from the Business Requirements and the user's answers.
+  Where information is missing, write "Assumed: ..." and add it to the assumptions register.
+sections:
+  - heading: 1. Request Details
+    guidance: Table with Project name, Requesting business unit, Business sponsor, Requestor, Date of request, Target go-live date.
+  - heading: 2. Business Need
+    guidance: Problem statement, business objectives and expected benefits.
+  - heading: 3. Scope of APIs
+    guidance: Table of the APIs requested (API name, purpose, consumer(s), new or change, priority).
+  - heading: 4. Consumers and Channels
+    guidance: Who will call the APIs (internal apps, partners, mobile, web) and expected channels.
+  - heading: 5. Systems of Record
+    guidance: Backend systems involved, owners, and known interfaces.
+  - heading: 6. Non-Functional Requirements
+    guidance: Table covering expected volumes (TPS, daily calls), response time, availability, security and data classification, compliance.
+  - heading: 7. Dependencies, Risks and Constraints
+    guidance: Bullet list.
+  - heading: 8. Approvals
+    guidance: Table of approvers with role and status (leave status Pending).

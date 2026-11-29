@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>APICOE Agent Pod</title>
+<style>
+:root{--bg:#f6f7f9;--panel:#fff;--ink:#1b1f24;--muted:#5d6670;--line:#dde1e6;--accent:#1f5fae;--accent-ink:#fff;--soft:#eaf1fb;--warn:#a15c00;--warn-soft:#fff4e0;--good:#1d7a3e;--good-soft:#e5f5ea;--bad:#b3261e;--bad-soft:#fdeceb}
+@media (prefers-color-scheme:dark){:root{--bg:#15181c;--panel:#1d2126;--ink:#e7eaee;--muted:#9aa4ae;--line:#323840;--accent:#6ea8ff;--accent-ink:#0b1320;--soft:#1f2c3f;--warn:#f0b35a;--warn-soft:#3a2c14;--good:#6fd394;--good-soft:#173322;--bad:#ff8a80;--bad-soft:#3d1c1a}}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:1px solid var(--line);background:var(--panel)}
+header h1{font-size:16px;margin:0;flex:1}
+.layout{display:grid;grid-template-columns:260px 1fr;min-height:calc(100vh - 53px)}
+aside{border-right:1px solid var(--line);padding:16px;background:var(--panel)}
+main{padding:20px;max-width:1100px}
+button{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:6px;padding:6px 12px;cursor:pointer}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+button:disabled{opacity:.5;cursor:default}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 8px;width:100%}
+textarea{min-height:60px;resize:vertical}
+.plist a{display:block;padding:8px 10px;border-radius:6px;color:var(--ink);text-decoration:none;margin-bottom:2px}
+.plist a.active,.plist a:hover{background:var(--soft)}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:16px 0}
+.tabs button{border:none;border-bottom:2px solid transparent;border-radius:0;background:none;padding:8px 12px;color:var(--muted)}
+.tabs button.on{border-bottom-color:var(--accent);color:var(--ink);font-weight:600}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px;margin-bottom:12px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+table{width:100%;border-collapse:collapse;background:var(--panel)}
+th,td{border-bottom:1px solid var(--line);padding:8px;text-align:left;vertical-align:top}
+th{font-size:12px;color:var(--muted);font-weight:600}
+.pill{display:inline-block;font-size:12px;padding:1px 8px;border-radius:10px;background:var(--soft)}
+.pill.open,.pill.Unconfirmed{background:var(--warn-soft);color:var(--warn)}
+.pill.answered,.pill.Confirmed{background:var(--good-soft);color:var(--good)}
+.pill.Rejected,.pill.High{background:var(--bad-soft);color:var(--bad)}
+.banner{padding:10px 14px;border-radius:6px;margin-bottom:12px}
+.banner.run{background:var(--soft)}.banner.err{background:var(--bad-soft);color:var(--bad)}.banner.ok{background:var(--good-soft);color:var(--good)}
+.q{border-bottom:1px solid var(--line);padding:12px 0}
+.q:last-child{border-bottom:none}
+dialog{border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);width:min(640px,94vw)}
+label{display:block;font-size:12px;color:var(--muted);margin:8px 0 4px}
+.empty{padding:40px;text-align:center;color:var(--muted)}
+@media (max-width:760px){.layout{grid-template-columns:1fr}aside{border-right:none;border-bottom:1px solid var(--line)}main{padding:16px}}
+</style>
+</head>
+<body>
+<header><h1>APICOE Agent Pod <span class="muted small">local POC</span></h1><button id="settingsBtn">Settings</button></header>
+<div class="layout">
+  <aside>
+    <form id="newProject" class="card" style="padding:12px">
+      <label for="pname">New project</label>
+      <input id="pname" placeholder="e.g. Customer Profile APIs" required>
+      <div style="height:8px"></div>
+      <button class="primary" style="width:100%">Create</button>
+    </form>
+    <div class="plist" id="plist"></div>
+  </aside>
+  <main id="main"><div class="empty">Create or pick a project to start.</div></main>
+</div>
+
+<dialog id="settings">
+  <h3 style="margin-top:0">Settings</h3>
+  <p class="muted small">Choose the model each agent uses. Anthropic is the default provider; other providers can be plugged in (see README).</p>
+  <div id="settingsBody"></div>
+  <div class="row" style="justify-content:flex-end;margin-top:16px"><button id="settingsCancel">Cancel</button><button class="primary" id="settingsSave">Save</button></div>
+</dialog>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let META = null, P = null, TAB = "agents", JOB = null, NOTICE = null;
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, opts);
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(body.detail || r.statusText);
+  return body;
+}
+const json = (method, body) => ({method, headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+
+async function loadProjects() {
+  const list = await api("/api/projects");
+  $("#plist").innerHTML = list.map(p => `<a href="#${p.id}" class="${P && P.id === p.id ? "active" : ""}">${esc(p.name)}</a>`).join("")
+    || '<p class="muted small">No projects yet.</p>';
+}
+
+async function openProject(id) {
+  P = await api(`/api/projects/${id}`);
+  render(); loadProjects();
+}
+
+function tabBtn(id, label) { return `<button class="${TAB === id ? "on" : ""}" onclick="TAB='${id}';render()">${label}</button>`; }
+
+function render() {
+  if (!P) return;
+  const openQ = P.questions.filter(q => q.status === "open").length;
+  const unconf = P.assumptions.filter(a => a.status === "Unconfirmed").length;
+  $("#main").innerHTML = `
+    <h2 style="margin:0">${esc(P.name)}</h2>
+    ${NOTICE ? `<div class="banner ${NOTICE.kind}" style="margin-top:12px">${esc(NOTICE.text)}</div>` : ""}
+    <div class="tabs">
+      ${tabBtn("inputs", `Inputs (${P.inputs.length})`)}${tabBtn("agents", "Agents")}
+      ${tabBtn("questions", `Questions${openQ ? ` (${openQ} open)` : ""}`)}${tabBtn("assumptions", `Assumptions${unconf ? ` (${unconf})` : ""}`)}
+      ${tabBtn("documents", `Documents (${P.outputs.length})`)}${tabBtn("activity", "Activity")}
+    </div>
+    <div id="tab">${({inputs, agents, questions, assumptions, documents, activity})[TAB]()}</div>`;
+}
+
+function inputs() {
+  const kinds = Object.entries(META.input_kinds).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join("");
+  return `<div class="card"><form id="upload" class="row" onsubmit="upload(event)">
+      <select id="kind" style="width:auto">${kinds}</select>
+      <input type="file" id="file" style="width:auto;flex:1" required>
+      <button class="primary">Upload</button></form>
+      <p class="muted small" style="margin-bottom:0">Word, PDF, Excel, YAML, JSON, WSDL or text. Start with the Business Requirements; add the Demand Form and SOR API specifications if you have them.</p></div>
+    ${P.inputs.length ? `<table><tr><th>File</th><th>Type</th><th>Size</th><th></th></tr>${P.inputs.map(i => `<tr>
+      <td><a href="/api/projects/${P.id}/files/${encodeURIComponent(i.file)}">${esc(i.name)}</a></td>
+      <td>${esc(META.input_kinds[i.kind])}</td><td class="muted">${i.chars.toLocaleString()} chars</td>
+      <td><button onclick="removeInput('${i.file}')">Remove</button></td></tr>`).join("")}</table>` : '<div class="empty">No inputs yet.</div>'}`;
+}
+
+const ROLE_NOTES = {
+  delivery_manager: "Writes the APICOE Demand Form when you didn't upload one, and project reports built from every role's outputs.",
+  functional_analyst: "Writes the DFS, Swagger files and the API Mapping file (Apigee to microservice to SOR) from your inputs and answers.",
+  apigee_developer: "Writes a deployment guide for a human Apigee developer from the Swagger and API Mapping files. Never deploys anything.",
+};
+
+function agents() {
+  const busy = P.busy || (JOB && JOB.status === "running");
+  return `<div class="grid3">${Object.entries(META.roles).map(([role, name]) => {
+    const q = P.questions.filter(x => x.role === role && x.status === "open").length;
+    return `<div class="card"><h3 style="margin:0 0 4px">${esc(name)}</h3>
+      <p class="muted small">${ROLE_NOTES[role]}</p>
+      ${q ? `<p class="small"><span class="pill open">${q} open question${q > 1 ? "s" : ""}</span></p>` : ""}
+      <div class="row">${Object.entries(META.tasks[role]).map(([t, label]) =>
+        `<button ${busy ? "disabled" : ""} class="${t === "ask" ? "" : "primary"}" onclick="runTask('${role}','${t}')">${esc(label)}</button>`).join("")}</div></div>`;
+  }).join("")}</div>
+  <p class="muted small">Tip: run "Ask questions" first and answer what you can. Anything you leave unanswered becomes a documented assumption.</p>`;
+}
+
+function questions() {
+  if (!P.questions.length) return '<div class="empty">No questions yet. Use "Ask questions" on an agent.</div>';
+  const order = {open: 0, skipped: 1, answered: 2, assumed: 3};
+  const qs = [...P.questions].sort((a, b) => order[a.status] - order[b.status] || a.id.localeCompare(b.id));
+  return `<div class="card">${qs.map(q => `<div class="q">
+    <div class="row"><b>${q.id}</b><span class="pill">${esc(META.roles[q.role])}</span><span class="pill ${q.status}">${q.status}</span>
+      ${q.priority ? `<span class="pill ${q.priority}">${q.priority}</span>` : ""}</div>
+    <p style="margin:6px 0">${esc(q.question)}</p>
+    ${q.why ? `<p class="muted small" style="margin:0 0 6px">${esc(q.why)}</p>` : ""}
+    ${q.status === "open" || q.status === "skipped" ? `<textarea id="a_${q.id}" placeholder="Your answer"></textarea>
+      <div class="row" style="margin-top:6px"><button class="primary" onclick="answerQ('${q.id}')">Save answer</button>
+      ${q.status === "open" ? `<button onclick="act('${q.id}','skip')">Let the agent assume</button>` : ""}</div>`
+      : q.status === "answered" ? `<p class="small"><b>Answer:</b> ${esc(q.answer)} <button onclick="act('${q.id}','reopen')">Change</button></p>`
+      : `<p class="small muted">Covered by an assumption. <button onclick="act('${q.id}','reopen')">Answer it now</button></p>`}
+  </div>`).join("")}</div>`;
+}
+
+function assumptions() {
+  if (!P.assumptions.length) return '<div class="empty">No assumptions yet.</div>';
+  return `<table><tr><th>ID</th><th>Assumption</th><th>Reason</th><th>Impact</th><th>Source</th><th>Status</th></tr>
+    ${P.assumptions.map(a => `<tr><td>${a.id}</td><td>${esc(a.assumption)}</td><td class="small">${esc(a.reason)}</td>
+    <td><span class="pill ${a.impact}">${a.impact}</span></td><td class="small">${esc(a.source)}<br><span class="muted">${esc(META.roles[a.role])}</span></td>
+    <td><select onchange="setA('${a.id}', this.value)" style="width:auto">${["Unconfirmed", "Confirmed", "Rejected"].map(s =>
+      `<option ${s === a.status ? "selected" : ""}>${s}</option>`).join("")}</select></td></tr>`).join("")}</table>
+    <p class="muted small">To fix a rejected assumption, answer the related question and regenerate the document.</p>`;
+}
+
+function documents() {
+  if (!P.outputs.length) return '<div class="empty">No documents yet.</div>';
+  const outs = [...P.outputs].reverse();
+  return `<table><tr><th>Document</th><th>Version</th><th>By</th><th>Created</th><th>Files</th></tr>
+    ${outs.map(o => `<tr><td>${esc(o.label)}</td><td>v${o.version}</td><td>${esc(META.roles[o.role])}</td>
+    <td class="small muted">${new Date(o.created).toLocaleString()}</td>
+    <td class="small">${o.files.map(f => `<a href="/api/projects/${P.id}/files/${encodeURIComponent(f)}">${esc(f)}</a>`).join("<br>")}</td></tr>`).join("")}</table>`;
+}
+
+function activity() {
+  if (!P.activity.length) return '<div class="empty">Nothing yet.</div>';
+  return `<table>${P.activity.map(a => `<tr><td class="small muted" style="white-space:nowrap">${new Date(a.at).toLocaleString()}</td>
+    <td class="small">${esc(a.role === "user" ? "You" : META.roles[a.role])}</td><td>${esc(a.text)}</td></tr>`).join("")}</table>`;
+}
+
+async function upload(e) {
+  e.preventDefault();
+  const fd = new FormData();
+  fd.append("kind", $("#kind").value); fd.append("file", $("#file").files[0]);
+  try { P = await api(`/api/projects/${P.id}/inputs`, {method: "POST", body: fd}); NOTICE = null; }
+  catch (err) { NOTICE = {kind: "err", text: err.message}; }
+  render();
+}
+async function removeInput(f) { P = await api(`/api/projects/${P.id}/inputs/${encodeURIComponent(f)}`, {method: "DELETE"}); render(); }
+async function answerQ(id) {
+  const v = $(`#a_${id}`).value.trim(); if (!v) return;
+  P = await api(`/api/projects/${P.id}/questions/${id}`, json("POST", {answer: v, action: "answer"})); render();
+}
+async function act(id, action) { P = await api(`/api/projects/${P.id}/questions/${id}`, json("POST", {action})); render(); }
+async function setA(id, status) { P = await api(`/api/projects/${P.id}/assumptions/${id}`, json("POST", {status})); render(); }
+
+async function runTask(role, task) {
+  try {
+    JOB = await api(`/api/projects/${P.id}/run`, json("POST", {role, task}));
+    NOTICE = {kind: "run", text: `${META.roles[role]} is working: ${JOB.label}. This can take a few minutes.`};
+    render(); poll();
+  } catch (err) { NOTICE = {kind: "err", text: err.message}; render(); }
+}
+async function poll() {
+  if (!JOB) return;
+  JOB = await api(`/api/jobs/${JOB.id}`);
+  if (JOB.status === "running") { setTimeout(poll, 2500); return; }
+  NOTICE = JOB.status === "done" ? {kind: "ok", text: JOB.result.message + (JOB.result.summary ? " " + JOB.result.summary : "")}
+                                 : {kind: "err", text: JOB.error};
+  if (JOB.status === "done") TAB = JOB.task === "ask" ? "questions" : "documents";
+  const pid = JOB.project; JOB = null;
+  if (P && P.id === pid) await openProject(pid);
+}
+
+$("#newProject").onsubmit = async e => {
+  e.preventDefault();
+  const p = await api("/api/projects", json("POST", {name: $("#pname").value}));
+  $("#pname").value = ""; TAB = "inputs"; NOTICE = null; location.hash = p.id;
+};
+window.onhashchange = () => { NOTICE = null; const id = location.hash.slice(1); if (id) openProject(id); };
+
+$("#settingsBtn").onclick = async () => {
+  const s = await api("/api/settings");
+  const opts = (list, v) => list.map(x => `<option ${x === v ? "selected" : ""}>${esc(x)}</option>`).join("");
+  $("#settingsBody").innerHTML = Object.entries(META.roles).map(([role, name]) => {
+    const c = s.agents[role];
+    return `<div class="card" style="padding:12px"><b>${esc(name)}</b>
+      <div class="row" style="align-items:end">
+        <div style="flex:1;min-width:120px"><label>Provider</label><select id="pv_${role}">${opts(META.providers, c.provider)}</select></div>
+        <div style="flex:2;min-width:180px"><label>Model</label><input id="md_${role}" list="models" value="${esc(c.model)}"></div>
+        <div style="flex:1;min-width:110px"><label>Effort</label><select id="ef_${role}">${opts(META.efforts, c.effort)}</select></div>
+      </div></div>`;
+  }).join("") + `<datalist id="models">${META.claude_models.map(m => `<option value="${m}">`).join("")}</datalist>
+    <label>Apigee platform (for the deployment guide)</label><select id="apigeePlatform">${opts(["Apigee X", "Apigee hybrid", "Apigee Edge"], s.apigee_platform)}</select>`;
+  $("#settings").showModal();
+};
+$("#settingsCancel").onclick = () => $("#settings").close();
+$("#settingsSave").onclick = async () => {
+  const body = {apigee_platform: $("#apigeePlatform").value, agents: {}};
+  for (const role of Object.keys(META.roles))
+    body.agents[role] = {provider: $(`#pv_${role}`).value, model: $(`#md_${role}`).value, effort: $(`#ef_${role}`).value};
+  try { await api("/api/settings", json("PUT", body)); $("#settings").close(); }
+  catch (err) { alert(err.message); }
+};
+
+(async () => {
+  META = await api("/api/meta");
+  await loadProjects();
+  const id = location.hash.slice(1);
+  if (id) openProject(id);
+})();
+</script>
+</body>
+</html>
