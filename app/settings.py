@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import json
 
-from .config import DATA_DIR, EFFORT, MODELS
+from .config import DATA_DIR, EFFORT, MODELS, PROVIDER
 
 FILE = DATA_DIR / "settings.json"
 
@@ -17,7 +17,7 @@ EFFORTS = ["low", "medium", "high", "xhigh", "max"]
 def defaults() -> dict:
     return {
         "apigee_platform": "Apigee X",
-        "agents": {role: {"provider": "anthropic", "model": model, "effort": EFFORT}
+        "agents": {role: {"provider": PROVIDER, "model": model, "effort": EFFORT}
                    for role, model in MODELS.items()},
     }
 

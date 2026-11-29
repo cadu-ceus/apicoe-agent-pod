@@ -31,5 +31,6 @@ MODELS = {
     "apigee_developer": os.getenv("APIGEE_DEVELOPER_MODEL", DEFAULT_MODEL),
 }
 EFFORT = os.getenv("CLAUDE_EFFORT", "high")
+PROVIDER = os.getenv("LLM_PROVIDER", "anthropic")
 
 DATA_DIR.mkdir(parents=True, exist_ok=True)

@@ -8,7 +8,7 @@ call .venv\Scripts\activate.bat
 pip install -q -r requirements.txt
 if not exist .env (
   copy .env.example .env >nul
-  echo Created .env - add your ANTHROPIC_API_KEY to it, then run this again.
+  echo Created .env - add your ANTHROPIC_API_KEY to it (or set LLM_PROVIDER=claude_code to use your Claude plan), then run this again.
   exit /b 1
 )
 echo Open http://localhost:8000

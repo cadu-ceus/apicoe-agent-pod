@@ -12,10 +12,12 @@ import os
 
 from ..mock import mock_from_schema
 from .base import LLMError
-from . import anthropic_provider
+from . import anthropic_provider, claude_code_provider
 
 PROVIDERS = {
     "anthropic": anthropic_provider.call_json,
+    # Personal testing only: uses your Claude Pro/Max plan through the Claude Code CLI.
+    "claude_code": claude_code_provider.call_json,
 }
 
 

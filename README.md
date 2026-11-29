@@ -15,7 +15,7 @@ into every document and the Excel file, and can be confirmed or rejected in the 
 
 ## Run it
 
-You need Python 3.10 or newer and an Anthropic API key.
+You need Python 3.10 or newer and either an Anthropic API key or a Claude Pro/Max plan with Claude Code installed (see below).
 
 macOS / Linux:
 
@@ -59,6 +59,26 @@ All project data stays on your computer in `data/projects/<project>/`.
 Open **Settings** in the app to choose, per agent, the provider, the model and the effort level.
 The default is Anthropic's `claude-opus-5-5` for all three agents. Any Claude model ID works, such as
 `claude-sonnet-5-5` (faster and cheaper) or `claude-haiku-5-5`. Defaults can also be set in `.env`.
+
+### Using your Claude Pro or Max plan instead of an API key (personal testing)
+
+The `claude_code` provider runs the agents through the Claude Code CLI on your computer, which signs in
+with your Claude subscription, so you don't need an API key. Usage counts against your plan's limits,
+and it only works on your own machine, so use the API key for anything shared with the team.
+
+Setup on a Mac:
+
+1. Install Claude Code: `curl -fsSL https://claude.ai/install.sh | bash` (or `brew install --cask claude-code`).
+2. Run `claude` once in Terminal and sign in with your Claude account (choose the subscription login).
+3. In `.env`, set `LLM_PROVIDER=claude_code` (you can leave `ANTHROPIC_API_KEY` empty), then run `./run.sh`.
+   You can also switch any single agent to `claude_code` in the Settings panel.
+
+The app runs Claude Code with no tools, no MCP servers and none of your Claude Code settings, so the agents
+only read the inputs you upload and write documents. If `claude` isn't on the app's PATH, set
+`CLAUDE_CODE_BIN` in `.env` to its full path (find it with `which claude`). Long documents can take several
+minutes per run.
+
+### Adding other providers
 
 The model layer is pluggable. Anthropic is the primary provider (`app/providers/anthropic_provider.py`).
 To add another provider, create a module in `app/providers/` with a
