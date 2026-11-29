@@ -42,6 +42,9 @@ with placeholder text.
 
 ## How to use it
 
+To try it quickly, use the fictional sample inputs in [`samples/`](samples/).
+
+
 1. Create a project.
 2. **Inputs:** upload the Business Requirements (Word or PDF). Add the APICOE Demand Form and the SOR
    API specifications (OpenAPI, WSDL, PDF, Excel) if you have them. For the Apigee Developer alone you

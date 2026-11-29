@@ -1,0 +1,170 @@
+# Sample system-of-record specification for testing the APICOE Agent Pod.
+# Harbor Point Bank Core Banking System (CBS) internal API. Fictional.
+openapi: 3.0.3
+info:
+  title: Core Banking System Internal API
+  version: 4.2.0
+  description: >
+    Internal REST interface of the Core Banking System. Reachable only from the internal
+    microservice network. Field names follow CBS conventions (upper snake case).
+servers:
+  - url: https://cbs-api.internal.harborpoint.example/cbs/v4
+security:
+  - mutualTLS: []
+paths:
+  /customers/{CUST_NO}/accounts:
+    get:
+      summary: List accounts of a customer
+      operationId: listCustomerAccounts
+      parameters:
+        - name: CUST_NO
+          in: path
+          required: true
+          description: CBS customer number (10 digits)
+          schema: {type: string, pattern: '^[0-9]{10}$'}
+        - name: PROD_TYPE
+          in: query
+          description: Filter by product type. SAV = savings, CUR = current, CCD = credit card, LON = loan.
+          schema: {type: string, enum: [SAV, CUR, CCD, LON]}
+        - $ref: '#/components/parameters/TraceId'
+      responses:
+        '200':
+          description: Accounts found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ACCT_LIST:
+                    type: array
+                    items: {$ref: '#/components/schemas/Account'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /accounts/{ACCT_NO}/balance:
+    get:
+      summary: Get balance of an account
+      operationId: getAccountBalance
+      parameters:
+        - name: ACCT_NO
+          in: path
+          required: true
+          description: CBS account number (12 digits)
+          schema: {type: string, pattern: '^[0-9]{12}$'}
+        - $ref: '#/components/parameters/TraceId'
+      responses:
+        '200':
+          description: Balance
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Balance'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /accounts/{ACCT_NO}/transactions:
+    get:
+      summary: List transactions of an account
+      operationId: listAccountTransactions
+      description: Returns at most 180 days of history. Results are sorted by posting date, oldest first.
+      parameters:
+        - name: ACCT_NO
+          in: path
+          required: true
+          schema: {type: string, pattern: '^[0-9]{12}$'}
+        - name: FROM_DT
+          in: query
+          required: true
+          description: Start date, format YYYYMMDD
+          schema: {type: string, pattern: '^[0-9]{8}$'}
+        - name: TO_DT
+          in: query
+          required: true
+          description: End date, format YYYYMMDD
+          schema: {type: string, pattern: '^[0-9]{8}$'}
+        - name: START_REC
+          in: query
+          description: 1-based index of the first record to return
+          schema: {type: integer, minimum: 1, default: 1}
+        - name: MAX_REC
+          in: query
+          description: Number of records to return (max 100)
+          schema: {type: integer, minimum: 1, maximum: 100, default: 50}
+        - $ref: '#/components/parameters/TraceId'
+      responses:
+        '200':
+          description: Transactions
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  TOT_REC: {type: integer, description: Total number of records in the date range}
+                  TXN_LIST:
+                    type: array
+                    items: {$ref: '#/components/schemas/Transaction'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+components:
+  securitySchemes:
+    mutualTLS:
+      type: mutualTLS
+  parameters:
+    TraceId:
+      name: X-CBS-TRACE-ID
+      in: header
+      required: true
+      description: Caller-generated correlation ID (UUID)
+      schema: {type: string, format: uuid}
+  schemas:
+    Account:
+      type: object
+      properties:
+        ACCT_NO: {type: string, description: 12-digit account number, example: '001234567890'}
+        CUST_NO: {type: string, example: '0000456789'}
+        PROD_TYPE: {type: string, enum: [SAV, CUR, CCD, LON]}
+        PROD_DESC: {type: string, example: Everyday Savings}
+        ACCT_NICKNAME: {type: string, nullable: true, example: Holiday fund}
+        CCY_CD: {type: string, description: ISO 4217 currency code, example: PHP}
+        ACCT_STAT: {type: string, description: A = active, D = dormant, C = closed, B = blocked, enum: [A, D, C, B]}
+        OPEN_DT: {type: string, description: YYYYMMDD, example: '20190315'}
+        OWNER_TYPE: {type: string, description: P = primary holder, J = joint holder, enum: [P, J]}
+    Balance:
+      type: object
+      properties:
+        ACCT_NO: {type: string}
+        CCY_CD: {type: string}
+        LEDGER_BAL: {type: string, description: Current (ledger) balance as a decimal string, example: '15230.50'}
+        AVAIL_BAL: {type: string, description: Available balance as a decimal string, example: '14980.50'}
+        HOLD_AMT: {type: string, description: Amount on hold, example: '250.00'}
+        BAL_DTTM: {type: string, description: 'Balance timestamp, format YYYYMMDDHHMMSS, local time (UTC+8)', example: '20261129143005'}
+    Transaction:
+      type: object
+      properties:
+        TXN_REF: {type: string, example: TXN20261128000123}
+        POST_DT: {type: string, description: YYYYMMDD}
+        VALUE_DT: {type: string, description: YYYYMMDD}
+        TXN_DESC: {type: string, example: POS PURCHASE GROCER 123}
+        TXN_AMT: {type: string, description: Absolute amount as a decimal string, example: '1250.00'}
+        DR_CR_IND: {type: string, description: D = debit, C = credit, enum: [D, C]}
+        RUN_BAL: {type: string, description: Ledger balance after this transaction}
+        TXN_CHNL: {type: string, description: 'Channel code: ATM, POS, IB, MB, BR', example: POS}
+    Error:
+      type: object
+      properties:
+        ERR_CD: {type: string, example: CBS-404-01}
+        ERR_MSG: {type: string, example: Account not found}
+  responses:
+    BadRequest:
+      description: Invalid request, e.g. date range over 180 days (ERR_CD CBS-400-03)
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    NotFound:
+      description: Customer or account not found
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    Unavailable:
+      description: CBS in end-of-day batch or maintenance (daily 00:00 to 00:30)
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
