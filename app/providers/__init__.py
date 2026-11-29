@@ -9,6 +9,7 @@ same `call_json` function, add it to PROVIDERS below, then pick it per agent in 
 from __future__ import annotations
 
 import os
+import shutil
 
 from ..mock import mock_from_schema
 from .base import LLMError
@@ -25,6 +26,13 @@ def call_json(*, provider: str, model: str, system: str, user_content, schema: d
               effort: str = "high", max_tokens: int = 64000) -> dict:
     if os.getenv("MOCK_LLM") == "1":
         return mock_from_schema(schema)
+    if provider == "anthropic" and not anthropic_provider.has_credentials():
+        # No API key: use the Claude Code CLI (your Claude plan) when it's installed.
+        if os.getenv("CLAUDE_CODE_BIN") or shutil.which("claude"):
+            provider = "claude_code"
+        else:
+            raise LLMError("No Anthropic API key is set. Add ANTHROPIC_API_KEY to your .env file, or install "
+                           "Claude Code, sign in with your Claude plan, and set LLM_PROVIDER=claude_code.")
     fn = PROVIDERS.get(provider)
     if fn is None:
         raise LLMError(f"Unknown model provider '{provider}'.")

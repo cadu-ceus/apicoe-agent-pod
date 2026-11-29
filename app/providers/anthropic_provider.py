@@ -14,6 +14,10 @@ _client: anthropic.Anthropic | None = None
 FALLBACK_MODELS = {"claude-opus-5-5", "claude-sonnet-5-5", "claude-opus-5", "claude-fable-5-2", "claude-fable-5-1"}
 
 
+def has_credentials() -> bool:
+    return bool(os.getenv("ANTHROPIC_API_KEY", "").strip() or os.getenv("ANTHROPIC_AUTH_TOKEN", "").strip())
+
+
 def _get_client() -> anthropic.Anthropic:
     global _client
     if _client is None:
@@ -38,6 +42,8 @@ def call_json(*, model: str, system: str, user_content: list | str, schema: dict
             "format": {"type": "json_schema", "schema": schema},
         },
     )
+    if not has_credentials():
+        raise LLMError("No Anthropic API key is set. Add ANTHROPIC_API_KEY to your .env file and restart the app.")
     client = _get_client()
     try:
         if os.getenv("DISABLE_FALLBACKS") == "1" or model not in FALLBACK_MODELS:
